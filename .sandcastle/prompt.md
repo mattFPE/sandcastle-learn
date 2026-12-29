@@ -5,7 +5,7 @@
 
 # Task
 
-Add a CONTRIBUTING.md. Commit it.
+Check the TODO.md file for tasks to work on. Do the first unchecked item only, check it off when complete, then commit. Output the completion signal when none are left.
 
 # Done
 
