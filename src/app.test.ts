@@ -53,3 +53,16 @@ describe("GET /time", () => {
     expect(await res.json()).toEqual({ now: "2026-01-02T03:04:05.678Z" });
   });
 });
+
+describe("GET /echo", () => {
+  it("echoes msg as JSON", async () => {
+    const res = await app.request("/echo?msg=hi");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ msg: "hi" });
+  });
+
+  it("responds with 400 without msg", async () => {
+    const res = await app.request("/echo");
+    expect(res.status).toBe(400);
+  });
+});
