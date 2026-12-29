@@ -1,47 +1,68 @@
 import { run, claudeCode } from "@ai-hero/sandcastle";
 import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
 
-// Blank template: customize this to build your own orchestration.
-// Run this with: npx tsx .sandcastle/main.mts
-// Or add to package.json scripts: "sandcastle": "npx tsx .sandcastle/main.mts"
-
-const branchStrategy = { type: 'branch' as const, branch: 'agent/health' }
+const tasks = [
+  {
+    name: "goodbye",
+    task: 'Add GET /goodbye/:name. It responds with "Goodbye [Name]!", capitalising the name as /hello/:name does.',
+  },
+  {
+    name: "time",
+    task: 'Add GET /time. It responds with JSON {"now": "<the current time as an ISO 8601 string>"}.',
+  },
+  {
+    name: "echo",
+    task: 'Add GET /echo. With ?msg=hi it responds with JSON {"msg":"hi"}. Without msg it responds with status 400.',
+  },
+];
 
 const hooks = {
-  sandbox: {
-    onSandboxReady: [
-      { command: 'npm ci', timeoutMs: 300_000}
-    ]
+  sandbox: { onSandboxReady: [{ command: "npm ci", timeoutMs: 600_000 }] },
+};
+
+const timeouts = { commitCollectionMs: 120_000, worktreeCreationMs: 120_000 };
+
+const settled = await Promise.allSettled(
+  tasks.map(({ name, task }) =>
+    run({
+      name,
+      agent: claudeCode("sonnet"),
+      sandbox: docker(),
+      branchStrategy: { type: "branch", branch: `agent/${name}` },
+      hooks,
+      timeouts,
+      promptFile: "./.sandcastle/implement-prompt.md",
+      promptArgs: { TASK: task },
+    }),
+  ),
+);
+
+const done: string[] = [];
+
+settled.forEach((outcome, i) => {
+  const branch = `agent/${tasks[i]!.name}`;
+  if (outcome.status === "rejected") {
+    console.error(`FAILED ${branch}: ${outcome.reason}`);
+  } else if (outcome.value.commits.length === 0) {
+    console.log(`NO COMMITS ${branch}`);
+  } else {
+    console.log(`OK ${branch}: ${outcome.value.commits.length} commits`);
+    done.push(branch);
   }
-}
+});
 
-const build = await run({
-  name: 'build',
-  agent: claudeCode('opus'),
-  sandbox: docker(),
-  branchStrategy,
-  hooks,
-  promptFile: './.sandcastle/prompt.md',
-  maxIterations: 5,
-  logging: { type: 'file', path: '.sandcastle/logs/build.log'},
-  timeouts: { commitCollectionMs: 120_000 }
-})
-
-console.log(`buil: ${build.iterations.length} iterations, ${build.commits.length} commits`)
-
-if (build.commits.length === 0) {
-  console.log('Nothing to Review')
-} else {
-  const review = await run({
-    name: 'review',
-    agent: claudeCode('opus'),
+if (done.length > 0) {
+  const merge = await run({
+    name: "merge",
+    agent: claudeCode("opus"),
     sandbox: docker(),
-    branchStrategy,
+    branchStrategy: { type: "merge-to-head" },
     hooks,
-    promptFile: './.sandcastle/review-prompt.md',
-    logging: { type: 'file', path: '.sandcastle/logs/review.log'},
-    timeouts: { commitCollectionMs: 120_000 }
-  })
+    timeouts: { ...timeouts, mergeToHostMs: 120_000 },
+    promptFile: "./.sandcastle/merge-prompt.md",
+    promptArgs: { BRANCHES: done.map((b) => `- ${b}`).join("\n") },
+    logging: { type: "file", path: ".sandcastle/logs/merge.log" },
+  });
 
-  console.log(`review: ${review.iterations.length} iterations, ${review.commits.length} commits`)
+  console.log(`merge: ${merge.commits.length} commits on ${merge.branch}`);
 }
