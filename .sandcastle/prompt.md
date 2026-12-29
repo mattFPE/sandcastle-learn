@@ -10,6 +10,8 @@ Check the TODO.md file for tasks to work on. Do the first unchecked item only, c
 The server takes about 10 seconds to start in this sandbox. Wait before testing it.
 Run `npm run typecheck`, and `npm test` if it is set up, before you commit.
 
+The server can take 15 seconds or more to start in this sandbox. Poll until it responds; don't use a fixed wait.
+
 # Done
 
 <!-- When the task is complete, output <promise>COMPLETE</promise> to signal early termination. -->

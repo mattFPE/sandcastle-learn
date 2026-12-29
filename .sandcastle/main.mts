@@ -23,7 +23,8 @@ const build = await run({
   hooks,
   promptFile: './.sandcastle/prompt.md',
   maxIterations: 5,
-  logging: { type: 'file', path: '.sandcastle/logs/build.log'}
+  logging: { type: 'file', path: '.sandcastle/logs/build.log'},
+  timeouts: { commitCollectionMs: 120_000 }
 })
 
 console.log(`buil: ${build.iterations.length} iterations, ${build.commits.length} commits`)
@@ -38,7 +39,8 @@ if (build.commits.length === 0) {
     branchStrategy,
     hooks,
     promptFile: './.sandcastle/review-prompt.md',
-    logging: { type: 'file', path: '.sandcastle/logs/review.log'}
+    logging: { type: 'file', path: '.sandcastle/logs/review.log'},
+    timeouts: { commitCollectionMs: 120_000 }
   })
 
   console.log(`review: ${review.iterations.length} iterations, ${review.commits.length} commits`)
