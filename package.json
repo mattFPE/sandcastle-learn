@@ -5,11 +5,21 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc",
     "sandcastle": "npx tsx .sandcastle/main.mts"
   },
   "keywords": [],
   "type": "commonjs",
   "devDependencies": {
-    "@ai-hero/sandcastle": "^0.21.0"
+    "@ai-hero/sandcastle": "^0.21.0",
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "hono": "^5.0.6"
   }
 }
