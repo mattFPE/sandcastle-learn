@@ -20,6 +20,17 @@ describe("GET /hello/:name", () => {
   });
 });
 
+describe("GET /goodbye/:name", () => {
+  it.each([
+    ["alice", "Goodbye Alice!"],
+    ["Bob", "Goodbye Bob!"],
+  ])("says goodbye to %s with a capitalized name", async (name, expected) => {
+    const res = await app.request(`/goodbye/${name}`);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe(expected);
+  });
+});
+
 describe("GET /health", () => {
   it("responds with JSON status ok", async () => {
     const res = await app.request("/health");
