@@ -5,12 +5,41 @@ import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
 // Run this with: npx tsx .sandcastle/main.mts
 // Or add to package.json scripts: "sandcastle": "npx tsx .sandcastle/main.mts"
 
-const result = await run({
-  agent: claudeCode("opus"),
-  sandbox: docker(),
-  promptFile: "./.sandcastle/prompt.md",
-  maxIterations: 5,
-  branchStrategy: { type: "branch", branch: "agent/todo"}
-});
+const branchStrategy = { type: 'branch' as const, branch: 'agent/health' }
 
-console.log(`${result.iterations.length} iterations, ${result.commits.length} commits on ${result.branch}`);
+const hooks = {
+  sandbox: {
+    onSandboxReady: [
+      { command: 'npm ci', timeoutMs: 300_000}
+    ]
+  }
+}
+
+const build = await run({
+  name: 'build',
+  agent: claudeCode('opus'),
+  sandbox: docker(),
+  branchStrategy,
+  hooks,
+  promptFile: './.sandcastle/prompt.md',
+  maxIterations: 5,
+  logging: { type: 'file', path: '.sandcastle/logs/build.log'}
+})
+
+console.log(`buil: ${build.iterations.length} iterations, ${build.commits.length} commits`)
+
+if (build.commits.length === 0) {
+  console.log('Nothing to Review')
+} else {
+  const review = await run({
+    name: 'review',
+    agent: claudeCode('opus'),
+    sandbox: docker(),
+    branchStrategy,
+    hooks,
+    promptFile: './.sandcastle/review-prompt.md',
+    logging: { type: 'file', path: '.sandcastle/logs/review.log'}
+  })
+
+  console.log(`review: ${review.iterations.length} iterations, ${review.commits.length} commits`)
+}

@@ -7,6 +7,9 @@
 
 Check the TODO.md file for tasks to work on. Do the first unchecked item only, check it off when complete, then commit. Output the completion signal when none are left.
 
+The server takes about 10 seconds to start in this sandbox. Wait before testing it.
+Run `npm run typecheck`, and `npm test` if it is set up, before you commit.
+
 # Done
 
 <!-- When the task is complete, output <promise>COMPLETE</promise> to signal early termination. -->

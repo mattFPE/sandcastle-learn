@@ -1,3 +1,2 @@
-- [x] Scaffold a small hono sever
-- [x] Create one GET endpoint that responds with "Hello World!"
-- [x] Create another GET endpoint with one URL param name, that responds with "Hello [name]!". name=matt -> "Hello Matt!"
+- [ ] Add a GET /health endpoint that responds with JSON {"status":"ok"}
+- [ ] Add vitest, a `test` script, and tests for all three endpoints
