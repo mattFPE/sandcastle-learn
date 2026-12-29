@@ -18,3 +18,5 @@ app.get("/goodbye/:name", (c) => {
 });
 
 app.get("/health", (c) => c.json({ status: "ok" }));
+
+app.get("/time", (c) => c.json({ now: new Date().toISOString() }));

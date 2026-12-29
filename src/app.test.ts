@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { app } from "./app.js";
 
 describe("GET /", () => {
@@ -36,5 +36,20 @@ describe("GET /health", () => {
     const res = await app.request("/health");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "ok" });
+  });
+});
+
+describe("GET /time", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("responds with the current time as an ISO 8601 string", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-02T03:04:05.678Z"));
+
+    const res = await app.request("/time");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ now: "2026-01-02T03:04:05.678Z" });
   });
 });
