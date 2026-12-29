@@ -1,20 +1,22 @@
-import { run, claudeCode } from "@ai-hero/sandcastle";
+import { run, claudeCode, Output } from "@ai-hero/sandcastle";
 import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
+import { z } from "zod";
 
-const tasks = [
-  {
-    name: "goodbye",
-    task: 'Add GET /goodbye/:name. It responds with "Goodbye [Name]!", capitalising the name as /hello/:name does.',
-  },
-  {
-    name: "time",
-    task: 'Add GET /time. It responds with JSON {"now": "<the current time as an ISO 8601 string>"}.',
-  },
-  {
-    name: "echo",
-    task: 'Add GET /echo. With ?msg=hi it responds with JSON {"msg":"hi"}. Without msg it responds with status 400.',
-  },
-];
+const planSchema = z.object({
+  tasks: z.array(
+    z.object({
+      name: z.string().regex(/^[a-z0-9-]+$/),
+      item: z.string(),
+      task: z.string(),
+    }),
+  ),
+});
+
+const reportSchema = z.object({
+  summary: z.string(),
+  testsPass: z.boolean(),
+  decisions: z.array(z.string()),
+});
 
 const hooks = {
   sandbox: { onSandboxReady: [{ command: "npm ci", timeoutMs: 600_000 }] },
@@ -22,6 +24,28 @@ const hooks = {
 
 const timeouts = { commitCollectionMs: 120_000, worktreeCreationMs: 120_000 };
 
+// 1. Plan
+const plan = await run({
+  name: "plan",
+  agent: claudeCode("opus"),
+  sandbox: docker(),
+  promptFile: "./.sandcastle/plan-prompt.md",
+  output: Output.object({ tag: "plan", schema: planSchema, maxRetries: 1 }),
+  logging: { type: "file", path: ".sandcastle/logs/plan.log" },
+});
+
+const tasks = plan.output.tasks;
+
+if (tasks.length === 0) {
+  console.log("Nothing to do.");
+  process.exit(0);
+}
+
+for (const t of tasks) {
+  console.log(`PLAN ${t.name}: ${t.task}`);
+}
+
+// 2. Implement in parallel
 const settled = await Promise.allSettled(
   tasks.map(({ name, task }) =>
     run({
@@ -33,25 +57,31 @@ const settled = await Promise.allSettled(
       timeouts,
       promptFile: "./.sandcastle/implement-prompt.md",
       promptArgs: { TASK: task },
+      output: Output.object({ tag: "report", schema: reportSchema, maxRetries: 1 }),
     }),
   ),
 );
 
-const done: string[] = [];
+const ready: typeof tasks = [];
 
 settled.forEach((outcome, i) => {
-  const branch = `agent/${tasks[i]!.name}`;
+  const t = tasks[i]!;
   if (outcome.status === "rejected") {
-    console.error(`FAILED ${branch}: ${outcome.reason}`);
-  } else if (outcome.value.commits.length === 0) {
-    console.log(`NO COMMITS ${branch}`);
-  } else {
-    console.log(`OK ${branch}: ${outcome.value.commits.length} commits`);
-    done.push(branch);
+    console.error(`FAILED ${t.name}: ${outcome.reason}`);
+    return;
+  }
+  const { output, commits } = outcome.value;
+  console.log(`${output.testsPass ? "OK" : "TESTS FAIL"} ${t.name}: ${output.summary}`);
+  for (const d of output.decisions) {
+    console.log(`  decided: ${d}`);
+  }
+  if (output.testsPass && commits.length > 0) {
+    ready.push(t);
   }
 });
 
-if (done.length > 0) {
+// 3. Merge only the branches that reported passing tests
+if (ready.length > 0) {
   const merge = await run({
     name: "merge",
     agent: claudeCode("opus"),
@@ -60,7 +90,10 @@ if (done.length > 0) {
     hooks,
     timeouts: { ...timeouts, mergeToHostMs: 120_000 },
     promptFile: "./.sandcastle/merge-prompt.md",
-    promptArgs: { BRANCHES: done.map((b) => `- ${b}`).join("\n") },
+    promptArgs: {
+      BRANCHES: ready.map((t) => `- agent/${t.name}`).join("\n"),
+      TASKS: ready.map((t) => `- ${t.item}`).join("\n"),
+    },
     logging: { type: "file", path: ".sandcastle/logs/merge.log" },
   });
 

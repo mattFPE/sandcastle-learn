@@ -11,3 +11,7 @@ For each branch:
 3. Run `npm run typecheck` and `npm test`. Fix any failure before the next branch.
 
 Do not delete the branches.
+
+When every branch is merged, check off these items in TODO.md and commit:
+
+{{TASKS}}

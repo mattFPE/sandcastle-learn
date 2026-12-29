@@ -1,2 +1,3 @@
-- [x] Add a GET /health endpoint that responds with JSON {"status":"ok"}
-- [x] Add vitest, a `test` script, and tests for all three endpoints
+- [ ] Add GET /upper/:text that responds with the text in upper case
+- [ ] Add GET /add that adds query params a and b, so a=2&b=3 responds with JSON {"sum": 5}
+- [ ] Make GET /echo respond with 400 when msg is empty
