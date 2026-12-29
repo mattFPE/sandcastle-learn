@@ -1,3 +1,3 @@
 - [x] Scaffold a small hono sever
-- [] Create one GET endpoint that responds with "Hello World!"
+- [x] Create one GET endpoint that responds with "Hello World!"
 - [] Create another GET endpoint with one URL param name, that responds with "Hello [name]!". name=matt -> "Hello Matt!"
