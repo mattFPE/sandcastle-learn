@@ -30,8 +30,8 @@ It can make commits, so review the prompt before running it.
 2. Keep the change focused on one thing.
 3. If you add or change dependencies, commit `package-lock.json` together with
    `package.json`.
-4. Check your change by hand. There is no automated test suite yet, and
-   `npm test` is a placeholder that always fails.
+4. Run `npm run typecheck` and `npm test`. Add or update tests when you change
+   behaviour.
 5. Commit with a short message that says what changed, then open a pull request
    explaining what you changed and why.
 

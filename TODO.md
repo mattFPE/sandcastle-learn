@@ -1,2 +1,2 @@
 - [x] Add a GET /health endpoint that responds with JSON {"status":"ok"}
-- [ ] Add vitest, a `test` script, and tests for all three endpoints
+- [x] Add vitest, a `test` script, and tests for all three endpoints
