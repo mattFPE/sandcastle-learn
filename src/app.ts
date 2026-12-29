@@ -11,3 +11,11 @@ app.get("/hello/:name", (c) => {
 });
 
 app.get("/health", (c) => c.json({ status: "ok" }));
+
+app.get("/echo", (c) => {
+  const msg = c.req.query("msg");
+  if (msg === undefined) {
+    return c.json({ error: "msg is required" }, 400);
+  }
+  return c.json({ msg });
+});

@@ -27,3 +27,16 @@ describe("GET /health", () => {
     expect(await res.json()).toEqual({ status: "ok" });
   });
 });
+
+describe("GET /echo", () => {
+  it("echoes msg as JSON", async () => {
+    const res = await app.request("/echo?msg=hi");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ msg: "hi" });
+  });
+
+  it("responds with 400 without msg", async () => {
+    const res = await app.request("/echo");
+    expect(res.status).toBe(400);
+  });
+});
